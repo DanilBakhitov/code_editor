@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<!--
+    Code Editor - Monaco Editor Web Interface
+    ============================================
+    
+    File:       HTMLPage.htm
+    Purpose:    Main entry point for the Code Editor application
+    Version:    1.0.0
+    License:    MIT
+    
+    Description:
+    This HTML file provides the user interface for the code editor powered by Monaco Editor.
+    It includes:
+    - File tree sidebar for navigation
+    - Main editor area with syntax highlighting
+    - Monaco Editor v0.53.0 integration
+    - Dark theme with responsive layout
+    - Support for 60+ programming languages
+    
+    Usage:
+    1. Open this file in a web browser: file:///<path-to>/HTMLPage.htm
+    2. Or better: use a local web server (see README.md for instructions)
+    3. Write or paste code in the editor area
+    4. Use Ctrl+/ or the menu for editor options
+    5. Select language from the dropdown at the top
+    
+    Configuration:
+    - Edit CSS variables below to customize colors, fonts, sizes
+    - Modify JavaScript to add custom editor options
+    - See Monaco Editor docs: https://microsoft.github.io/monaco-editor/
+    
+    Dependencies:
+    - Monaco Editor (loaded from package/esm/ or package/min/)
+    - Modern web browser (Chrome, Firefox, Edge, Safari)
+    - Optional: Local web server for best compatibility (CORS)
+    
+    Development Notes:
+    - Keep CSS organized in <style> sections
+    - Use ES6+ JavaScript (supported in modern browsers)
+    - Test in multiple browsers for compatibility
+    - Check browser DevTools (F12) for console errors
+-->
+<html lang=\"ru\">
+<head>
+    <meta charset=\"UTF-8\" />
+    <title>Code Editor - Monaco</title>
+    <style>
+        html, body 
+        {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background: #1e1e2e;
+            color: #e0e0e0;
+            font-family: system-ui, sans-serif;
+        }
+
+        #container 
+        {
+            display: flex;
+            height: 100vh;
+        }
+
+        #sidebar 
+        {
+            width: 260px;
+            border-right: 5px solid #333;
+            background: #252536;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        #sidebar header
+        {
+            padding: 8px;
+            display: flex;
+            gap: 6px;
+        }
+
+        #fileTree 
+        {
+            list-style: none;
+            margin: 8px;
+            padding-left: 16px;
+            overflow: auto;
+            flex: 1;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+            #fileTree li 
+            {
+                user-select: none;
+                -webkit-user-select: none;
+                cursor: pointer;
+                padding: 2px 4px;
+                border-radius: 4px;
+            }
+
+                #fileTree li.file 
+                {
+                    cursor: grab;
+                }
+
+                    #fileTree li.file.dragging 
+                    {
+                        opacity: 0.6;
+                        cursor: grabbing;
+                    }
+
+            #fileTree li:hover 
+            {
+                background: #2c2c3a;
+            }
+
+            #fileTree li.active 
+            {
+                background: #2f3b55;
+                color: #4e9eff;
+            }
+
+        .folder::before 
+        {
+            content: "📁 ";
+        }
+
+        .file::before 
+        {
+            content: "📄 ";
+        }
+
+        #searchInput
+        {
+            margin: 8px;
+            padding: 6px 10px;
+            border: 1px solid #3a3a4a;
+            border-radius: 6px;
+            background: #1e1e2e;
+            color: #e0e0e0;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+            #searchInput:focus
+            {
+                border-color: #4e9eff;
+            }
+
+
+        #main 
+        {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        #toolbar 
+        {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding: 8px 20px 0;
+        }
+
+        button 
+        {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            background: #2f3b55;
+            color: #e0e0e0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+            button:disabled
+            {
+                opacity: .5;
+                cursor: not-allowed;
+                filter: grayscale(25%);
+            }
+
+            button:hover 
+            {
+                background: #4e9eff;
+                color: #fff;
+            }
+
+        #editor 
+        {
+            flex: 1;
+            min-height: 0;
+        }
+
+        #console 
+        {
+            height: 150px;
+            background: #101018;
+            color: #00ff88;
+            font-family: Cascadia Code, monospace;
+            padding: 10px;
+            overflow-y: auto;
+            border-top: 2px solid #333;
+            box-sizing: border-box;
+        }
+
+        #status
+        {
+            color: #888;
+            font-size: 14px;
+        }
+
+
+        #workarea 
+        {
+            display: flex;
+            gap: 12px;
+            padding: 8px 20px 0;
+            height: 100%;
+            box-sizing: border-box;
+        }
+
+        #centerCol 
+        {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        #infoPanel
+        {
+            width: 520px;
+            background: #252536;
+            border-left: 1px solid #333;
+            padding: 12px;
+            border-radius: 8px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            display: none; 
+            flex-direction: column; 
+        }
+
+
+        #notes 
+        {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+
+            #infoPanel h3 
+            {
+                margin: 0 0 8px 0;
+                font-size: 16px;
+                color: #e0e0e0;
+            }
+
+        .field 
+        {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+            .field label 
+            {
+                font-size: 12px;
+                color: #9aa0aa;
+            }
+
+            .field input 
+            {
+                background: #1e1e2e;
+                border: 1px solid #3a3a4a;
+                color: #e0e0e0;
+                border-radius: 6px;
+                padding: 6px 8px;
+                outline: none;
+            }
+
+                .field input:focus 
+                {
+                    border-color: #4e9eff;
+                }
+
+        .divider 
+        {
+            border: none;
+            border-top: 1px solid #333;
+            margin: 10px 0 12px;
+        }
+
+        .hint 
+        {
+            color: #9aa0aa;
+            font-size: 12px;
+            margin: 0;
+        }
+
+        #editor 
+        {
+            flex: 1;
+            min-height: 0;
+        }
+
+        #links 
+        {
+            margin-top: 10px;
+        }
+
+            #links h4 
+            {
+                font-size: 15px;
+                margin-bottom: 6px;
+                color: #e0e0e0;
+            }
+
+        .link-group 
+        {
+            margin-bottom: 10px;
+        }
+
+            .link-group label 
+            {
+                display: block;
+                font-size: 13px;
+                color: #9aa0aa;
+                margin-bottom: 4px;
+            }
+
+        .link-list 
+        {
+            list-style: none;
+            padding: 4px;
+            background: #1e1e2e;
+            border: 1px solid #3a3a4a;
+            border-radius: 6px;
+            min-height: 40px;
+            max-height: 80px;
+            overflow-y: auto;
+        }
+
+            .link-list li 
+            {
+                font-size: 13px;
+                color: #4e9eff;
+                padding: 2px 4px;
+                cursor: pointer;
+            }
+
+                .link-list li:hover 
+                {
+                    text-decoration: underline;
+                }
+
+        #notes h4 
+        {
+            font-size: 15px;
+            margin: 10px 0 6px;
+            color: #e0e0e0;
+        }
+
+        #meta_note 
+        {
+            width: 100%;
+            height: 120px;
+            background: #1e1e2e;
+            color: #e0e0e0;
+            border: 1px solid #3a3a4a;
+            border-radius: 6px;
+            resize: vertical;
+            padding: 8px;
+            font-family: Cascadia Code, monospace;
+            font-size: 13px;
+            line-height: 1.4;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+            #meta_note:focus 
+            {
+                border-color: #4e9eff;
+            }
+
+        #tabsBar 
+        {
+            display: flex;
+            background: #1e1e2e;
+            border-bottom: 1px solid #333;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .tab 
+        {
+            display: inline-flex;
+            align-items: center;
+            background: #2f3b55;
+            color: #e0e0e0;
+            padding: 4px 10px;
+            margin-right: 4px;
+            border-radius: 6px 6px 0 0;
+            cursor: pointer;
+            user-select: none;
+            font-size: 13px;
+            transition: background 0.2s;
+        }
+
+            .tab.active
+            {
+                background: #4e9eff;
+                color: #fff;
+            }
+
+            .tab .close 
+            {
+                margin-left: 8px;
+                color: #bbb;
+                cursor: pointer;
+            }
+
+                .tab .close:hover 
+                {
+                    color: #fff;
+                }
+
+
+    </style>
+</head>
+<body>
+
+    <div id="container">
+
+        <aside id="sidebar">
+            <header>
+                <button id="btnOpenDir">📁 Открыть</button>
+                <button id="btnNewFile" disabled>➕ Новый файл</button>
+            </header>
+            <input id="searchInput" type="text" placeholder="Поиск файла..." />
+            <ul id="fileTree"></ul>
+        </aside>
+
+        <main id="main">
+            <div id="toolbar">
+                <button id="btnSave" disabled>💾 Сохранить (Ctrl+S)</button>
+                <span id="status" style="margin-left:auto;"></span>
+            </div>
+
+            <div id="workarea">
+                <section id="centerCol">
+                    <div id="tabsBar"></div>
+                    <div id="editor"></div>
+                    <div id="console">Консоль вывода:</div>
+                </section>
+
+
+                <aside id="infoPanel">
+                    <h3>Атрибуты</h3>
+                    <div class="field">
+                        <label>Название файла</label>
+                        <input id="meta_name" type="text" placeholder="main.cpp" />
+                    </div>
+                    <div class="field">
+                        <label>Автор</label>
+                        <input id="meta_author" type="text" placeholder="Бахитов Д.Р" />
+                    </div>
+                    <div class="field">
+                        <label>Проверяющий</label>
+                        <input id="meta_reviewer" type="text" placeholder="Бахитов Д.Р" />
+                    </div>
+                    <div class="field">
+                        <label>Испытатель</label>
+                        <input id="meta_tester" type="text" placeholder="Бахитов Д.Р" />
+                    </div>
+                    <div class="field">
+                        <label>Тип файла</label>
+                        <input id="meta_type" type="text" placeholder="cpp / h / md" />
+                    </div>
+                    <div class="field">
+                        <label>Версия</label>
+                        <input id="meta_version" type="text" placeholder="v0.1" />
+                    </div>
+
+                    <hr class="divider" />
+                    <div id="links">
+                        <h4>Связи</h4>
+
+                        <div class="link-group">
+                            <label>Входящие:</label>
+                            <ul id="incomingList" class="link-list"></ul>
+                        </div>
+
+                        <div class="link-group">
+                            <label>Исходящие:</label>
+                            <ul id="outgoingList" class="link-list"></ul>
+                        </div>
+                    </div>
+
+                    <hr class="divider" />
+
+                    <div id="notes">
+                        <h4>Комментарий к файлу</h4>
+                        <textarea id="meta_note" placeholder=""></textarea>
+                    </div>
+
+
+                    <hr class="divider" />
+
+
+                </aside>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@latest/min/vs/loader.js"></script>
+    <script>
+        require.config({ paths: { 'vs': 'https://cdn.jsdelivr.net/npm/monaco-editor@latest/min/vs' } });
+
+        let editor;
+        rootHandle = null;
+        openFiles = {};
+        currentFile = null;
+        const fileMeta = Object.create(null);
+        let currentMetaKey = null;
+        let openTabs = {}; 
+        let activeTab = null;
+
+
+        require(['vs/editor/editor.main'], function ()
+        {
+            editor = monaco.editor.create(document.getElementById('editor'),
+            {
+                theme: "vs-dark",
+                automaticLayout: true
+            });
+
+
+            const startModel = monaco.editor.createModel("// Сначала откройте файл", "plaintext");
+            editor.setModel(startModel);
+
+            editor.onDidChangeModelContent(() =>
+            {
+                if (currentFile) document.getElementById('btnSave').disabled = false;
+            });
+        });
+
+
+        //Консоль и статус
+        const consoleDiv = document.getElementById('console');
+        function log(msg)
+        {
+            const div = document.createElement('div');
+            div.textContent = msg;
+            consoleDiv.appendChild(div);
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+        function setStatus(text)
+        {
+            document.getElementById('status').textContent = text;
+        }
+
+        //Построение дерева
+        async function buildTree(dirHandle, parentUl)
+        {
+            for await (const entry of dirHandle.values())
+            {
+                const li = document.createElement('li');
+                li.textContent = entry.name;
+
+                if (entry.kind === "directory")
+                {
+                    li.classList.add('folder');
+                    const nestedUl = document.createElement('ul');
+                    nestedUl.style.listStyle = "none";
+                    nestedUl.style.paddingLeft = "16px";
+                    nestedUl.hidden = true;
+                    parentUl.appendChild(li);
+                    parentUl.appendChild(nestedUl);
+                    await buildTree(entry, nestedUl);
+                }
+                else
+                {
+                    li.classList.add('file');
+                    li.dataset.path = entry.name;
+                    openFiles[entry.name] = entry;
+                    li.addEventListener('click', async e =>
+                    {
+                        e.stopPropagation();
+                        await openFile(entry.name);
+                    });
+                    parentUl.appendChild(li);
+                }
+            }
+        }
+
+        async function showFileTree()
+        {
+            const tree = document.getElementById('fileTree');
+            tree.innerHTML = "";
+            openFiles = {};
+            await buildTree(rootHandle, tree);
+            enableDragAndDrop();
+        }
+
+        document.getElementById('fileTree').addEventListener('click', (e) =>
+        {
+            const target = e.target;
+            if (target.classList.contains('folder'))
+            {
+                const next = target.nextElementSibling;
+                if (next && next.tagName === 'UL')
+                {
+                    next.hidden = !next.hidden;
+                }
+            }
+        });
+
+
+        //Drag and Drop
+        function enableDragAndDrop()
+        {
+            document.querySelectorAll('#fileTree li.file').forEach(li =>
+            {
+                li.draggable = true;
+                let startX = 0, startY = 0, isDragging = false;
+
+                li.addEventListener('mousedown', e =>
+                {
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    isDragging = false;
+                });
+
+                li.addEventListener('mousemove', e =>
+                {
+                    if (Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) > 3)
+                    {
+                        isDragging = true;
+                    }
+                });
+
+                li.addEventListener('dragstart', e =>
+                {
+                    e.dataTransfer.setData('text/plain', li.dataset.path);
+                    li.classList.add('dragging');
+                });
+
+                li.addEventListener('dragend', () => li.classList.remove('dragging'));
+
+                li.addEventListener('click', async e =>
+                {
+                    if (isDragging) { e.preventDefault(); return; }
+                    await openFile(li.dataset.path);
+                });
+            });
+        }
+
+        //Drop-зоны
+        function setupDropZones()
+        {
+            const zones = [
+                { id: 'incomingList', key: 'incoming' },
+                { id: 'outgoingList', key: 'outgoing' }
+            ];
+            zones.forEach(({ id, key }) =>
+            {
+                const el = document.getElementById(id);
+                el.addEventListener('dragover', e =>
+                {
+                    e.preventDefault();
+                    el.style.background = '#2c2c3a';
+                });
+                el.addEventListener('dragleave', () =>
+                {
+                    el.style.background = '#1e1e2e';
+                });
+                el.addEventListener('drop', e =>
+                {
+                    e.preventDefault();
+                    el.style.background = '#1e1e2e';
+                    const fileName = e.dataTransfer.getData('text/plain');
+                    addLink(key, fileName);
+                });
+            });
+        }
+        setupDropZones();
+
+        //Работа с файлами
+        async function openFile(name)
+        {
+            try 
+            {
+
+                if (openTabs[name])
+                {
+                    activateTab(name);
+                    return;
+                }
+
+                const handle = openFiles[name];
+                if (!handle) return;
+
+
+                createTab(name);
+
+
+                const file = await handle.getFile();
+                const text = await file.text();
+
+
+                const model = monaco.editor.createModel(text, "cpp");
+
+
+                openTabs[name] = { handle, model };
+
+
+                activateTab(name);
+
+                setStatus("Открыт: " + name);
+                document.getElementById("btnSave").disabled = true;
+                renderMeta(name);
+                document.getElementById("infoPanel").style.display = "flex";
+            }
+
+            catch (err)
+            {
+                log("❌ Ошибка при открытии: " + err.message);
+            }
+        }
+
+
+        function createTab(name)
+        {
+            if ([...document.querySelectorAll('.tab')].some(t => t.textContent.startsWith(name)))
+            {
+                return;
+            }
+            const bar = document.getElementById('tabsBar');
+            const tab = document.createElement('div');
+            tab.classList.add('tab');
+            tab.textContent = name;
+
+            const close = document.createElement('span');
+            close.classList.add('close');
+            close.textContent = '×';
+            tab.appendChild(close);
+
+
+            tab.addEventListener('click', (e) =>
+            {
+                if (e.target === close) return; 
+                activateTab(name);
+            });
+
+
+            close.addEventListener('click', (e) =>
+            {
+                e.stopPropagation();
+                closeTab(name);
+            });
+
+            bar.appendChild(tab);
+        }
+
+        function activateTab(name)
+        {
+            const info = openTabs[name];
+            if (!info) return;
+
+
+            editor.setModel(info.model);
+
+
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            const tab = [...document.querySelectorAll('.tab')].find(t => t.textContent.startsWith(name));
+            if (tab) tab.classList.add('active');
+
+            activeTab = name;
+            currentFile = info.handle;
+            renderMeta(name);
+            setStatus("Открыт: " + name);
+        }
+
+        function closeTab(name)
+        {
+            const info = openTabs[name];
+            if (!info) return;
+
+            const tab = [...document.querySelectorAll('.tab')].find(t => t.textContent.startsWith(name));
+            if (tab) tab.remove();
+
+
+            info.model.dispose();
+            delete openTabs[name];
+
+            if (activeTab === name)
+            {
+                const remaining = Object.keys(openTabs);
+                if (remaining.length > 0)
+                {
+                    activateTab(remaining[remaining.length - 1]);
+                } else
+                {
+                    const startModel = monaco.editor.createModel("// Сначала откройте файл", "plaintext");
+                    editor.setModel(startModel);
+                    activeTab = null;
+                    currentFile = null;
+                    setStatus("Нет открытых файлов");
+                }
+
+            }
+        }
+
+
+        async function saveFile()
+        {
+            if (!currentFile) return;
+            try
+            {
+                const writable = await currentFile.createWritable();
+                await writable.write(editor.getModel().getValue());
+                await writable.close();
+                document.getElementById('btnSave').disabled = true;
+                setStatus("Сохранено: " + currentFile.name);
+                log("💾 Сохранено: " + currentFile.name);
+            }
+            catch (err)
+            {
+                log("❌ Ошибка сохранения: " + err.message);
+            }
+        }
+
+        async function createNewFile()
+        {
+            const name = prompt("Введите имя нового файла (например, test.cpp):");
+            if (!name) return;
+            try
+            {
+                const newHandle = await rootHandle.getFileHandle(name, { create: true });
+                openFiles[name] = newHandle;
+                await showFileTree();
+                log("➕ Создан файл: " + name);
+            }
+            catch (err)
+            {
+                log("❌ Не удалось создать файл: " + err.message);
+            }
+        }
+
+        //Связи
+        function addLink(type, fileName)
+        {
+            if (!currentMetaKey) return;
+            const m = fileMeta[currentMetaKey] || (fileMeta[currentMetaKey] = {});
+            if (!m[type]) m[type] = [];
+            if (!m[type].includes(fileName))
+            {
+                m[type].push(fileName);
+                saveMetaToStorage();
+                renderLinks();
+            }
+        }
+
+        function renderLinks()
+        {
+            ['incoming', 'outgoing'].forEach(type =>
+            {
+                const list = document.getElementById(type + 'List');
+                list.innerHTML = '';
+                const m = fileMeta[currentMetaKey];
+                if (!m || !m[type]) return;
+                m[type].forEach(name =>
+                {
+                    const li = document.createElement('li');
+                    li.textContent = name;
+                    li.addEventListener('click', async () => await openFile(name));
+                    li.addEventListener('contextmenu', e =>
+                    {
+                        e.preventDefault();
+                        if (confirm(`Удалить связь с "${name}"?`))
+                        {
+                            m[type] = m[type].filter(n => n !== name);
+                            saveMetaToStorage();
+                            renderLinks();
+                        }
+                    });
+                    list.appendChild(li);
+                });
+            });
+        }
+
+        //Метаданные
+        const metaEls =
+        {
+            name: document.getElementById('meta_name'),
+            author: document.getElementById('meta_author'),
+            reviewer: document.getElementById('meta_reviewer'),
+            tester: document.getElementById('meta_tester'),
+            type: document.getElementById('meta_type'),
+            version: document.getElementById('meta_version'),
+            note: document.getElementById('meta_note')
+        };
+
+        function renderMeta(key)
+        {
+            currentMetaKey = key;
+            const m = fileMeta[key] || {};
+            Object.entries(metaEls).forEach(([field, el]) =>
+            {
+                el.value = m[field] ?? (field === 'name' ? key : '');
+            });
+            renderLinks();
+        }
+
+        Object.entries(metaEls).forEach(([field, el]) =>
+        {
+            el.addEventListener('input', () =>
+            {
+                if (!currentMetaKey) return;
+                const m = fileMeta[currentMetaKey] || (fileMeta[currentMetaKey] = {});
+                m[field] = el.value;
+                saveMetaToStorage();
+            });
+        });
+
+        const searchInput = document.getElementById('searchInput');
+
+        searchInput.addEventListener('input', () =>
+        {
+            const query = searchInput.value.toLowerCase().trim();
+
+            if (query.length < 3)
+            {
+                resetTreeView();
+                return;
+            }
+
+            filterTree(query);
+        });
+
+        function filterTree(query)
+        {
+            const items = document.querySelectorAll('#fileTree li');
+            items.forEach(li =>
+            {
+                const text = li.textContent.toLowerCase();
+                const match = text.includes(query);
+
+                li.style.display = match ? '' : 'none';
+
+                if (match && li.classList.contains('folder'))
+                {
+                    const nextUl = li.nextElementSibling;
+                    if (nextUl) nextUl.hidden = false;
+                }
+            });
+        }
+
+
+        function resetTreeView() {
+            document.querySelectorAll('#fileTree li').forEach(li =>
+            {
+                li.style.display = ''; 
+            });
+
+
+            document.querySelectorAll('#fileTree ul').forEach(ul =>
+            {
+                ul.hidden = true;
+            });
+        }
+
+
+        //LocalStorage
+        function saveMetaToStorage()
+        {
+            localStorage.setItem('fileMeta', JSON.stringify(fileMeta));
+        }
+        function loadMetaFromStorage()
+        {
+            const stored = localStorage.getItem('fileMeta');
+            if (stored) Object.assign(fileMeta, JSON.parse(stored));
+        }
+        loadMetaFromStorage();
+
+        //Кнопки
+        document.getElementById('btnOpenDir').addEventListener('click', async () =>
+        {
+            try
+            {
+                rootHandle = await window.showDirectoryPicker();
+                await showFileTree();
+                document.getElementById('btnNewFile').disabled = false;
+                log("📂 Папка открыта: " + rootHandle.name);
+                setStatus("Открыта папка: " + rootHandle.name);
+            }
+            catch (err)
+            {
+                log("❌ Ошибка: " + err.message);
+            }
+        });
+
+        document.getElementById('btnSave').addEventListener('click', saveFile);
+        window.addEventListener('keydown', e =>
+        {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's')
+            {
+                e.preventDefault();
+                saveFile();
+            }
+        });
+        document.getElementById('btnNewFile').addEventListener('click', createNewFile);
+    </script>
+
+
+</body>
+</html>

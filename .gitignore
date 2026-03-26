@@ -1,0 +1,39 @@
+# Editor and IDE
+.vs/
+.vscode/
+*.sln.iml
+
+# Build artifacts
+bin/
+obj/
+Debug/
+Release/
+*.o
+*.a
+*.lib
+*.exe
+*.app
+
+# Node.js
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local development
+.env
+.env.local
+*.swp
+*.swo
+*~
+
+# Test outputs
+test/
+
+# Monaco package artifacts (keep only esm/ and min/)
+package/dev/
+package/node_modules/
